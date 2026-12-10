@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ConteneurSafe IA — Détection de présence humaine et alerte portuaire</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            maritime: {
+              950: '#071422',
+              900: '#0b2036',
+              800: '#123152',
+              700: '#194570',
+              100: '#e6eff8',
+              50: '#f4f8fc',
+            },
+            signal: {
+              600: '#0d7a69',
+              500: '#12947f',
+              100: '#dcf5f0',
+            },
+            amberAlert: {
+              600: '#b45309',
+              100: '#fef3c7',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-signal-500 selection:text-white">
+
+  <!-- Barre de navigation supérieure épurée -->
+  <header class="sticky top-0 z-40 bg-maritime-950/95 backdrop-blur border-b border-maritime-800 text-white">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <a href="#accueil" class="flex items-center gap-3 font-bold tracking-tight text-white shrink-0">
+        <!-- Icône SVG conteneur & signal portuaire -->
+        <span class="w-9 h-9 rounded-xl bg-signal-600/20 border border-signal-500/40 flex items-center justify-center text-signal-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="6" width="20" height="12" rx="2" />
+            <path d="M7 6v12M12 6v12M17 6v12" />
+          </svg>
+        </span>
+        <span class="text-base sm:text-lg">ConteneurSafe <span class="text-signal-500">IA</span></span>
+      </a>
+
+      <nav aria-label="Navigation principale" class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-300">
+        <a href="#resume" class="hover:text-white transition-colors">Problème &amp; Solution</a>
+        <a href="#schema" class="hover:text-white transition-colors">Schéma</a>
+        <a href="#etapes" class="hover:text-white transition-colors">7 Étapes</a>
+        <a href="#scenario" class="hover:text-white transition-colors">Scénario CNT-4082</a>
+        <a href="#ethique" class="hover:text-white transition-colors">Contraintes &amp; Éthique</a>
+        <a href="#checklist" class="hover:text-white transition-colors">7 Questions</a>
+      </nav>
+
+      <button
+        id="mobileMenuBtn"
+        type="button"
+        aria-expanded="false"
+        aria-controls="mobileMenu"
+        aria-label="Ouvrir le menu de navigation"
+        class="md:hidden p-2.5 rounded-xl bg-maritime-900 border border-maritime-800 text-slate-200 hover:bg-maritime-800 transition-colors"
+      >
+        <svg id="menuIconOpen" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+        <svg id="menuIconClose" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Menu mobile -->
+    <div id="mobileMenu" class="md:hidden hidden bg-maritime-900 border-t border-maritime-800 px-4 py-3 space-y-1 text-sm">
+      <a href="#resume" class="mobile-nav-link block px-3 py-2.5 rounded-xl text-slate-200 hover:bg-maritime-800">Problème &amp; Solution</a>
+      <a href="#schema" class="mobile-nav-link block px-3 py-2.5 rounded-xl text-slate-200 hover:bg-maritime-800">Schéma de fonctionnement</a>
+      <a href="#etapes" class="mobile-nav-link block px-3 py-2.5 rounded-xl text-slate-200 hover:bg-maritime-800">Les 7 étapes</a>
+      <a href="#scenario" class="mobile-nav-link block px-3 py-2.5 rounded-xl text-slate-200 hover:bg-maritime-800">Scénario CNT-4082</a>
+      <a href="#ethique" class="mobile-nav-link block px-3 py-2.5 rounded-xl text-slate-200 hover:bg-maritime-800">Contraintes &amp; Éthique</a>
+      <a href="#checklist" class="mobile-nav-link block px-3 py-2.5 rounded-xl text-slate-200 hover:bg-maritime-800">Réponses aux 7 questions</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Section Hero -->
+    <section id="accueil" class="relative overflow-hidden bg-gradient-to-br from-maritime-950 via-maritime-900 to-maritime-800 text-white py-14 sm:py-20">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div class="lg:col-span-7 space-y-5">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-signal-600/20 border border-signal-500/40 text-signal-100 text-xs sm:text-sm font-medium">
+              <span class="w-2 h-2 rounded-full bg-signal-500"></span>
+              Sécurité portuaire intelligente • Agent IA + RAG
+            </div>
+
+            <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+              ConteneurSafe IA
+            </h1>
+
+            <p class="text-lg sm:text-xl text-slate-200 font-medium leading-relaxed">
+              Détection de présence humaine cachée à l’intérieur des conteneurs chargés, juste après la fin du chargement et avant l’embarquement.
+            </p>
+
+            <p class="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
+              Conçue pour les responsables de la sécurité portuaire et les agents de contrôle, l’application croise les signaux capteurs avec le manifeste de marchandises et les procédures portuaires afin d’émettre une alerte fiable, contextualisée et validée par l’humain.
+            </p>
+
+            <div class="pt-2 flex flex-wrap gap-3">
+              <a href="#etapes" class="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-signal-600 hover:bg-signal-500 text-white font-semibold text-sm transition-colors shadow-sm">
+                Explorer les 7 étapes
+              </a>
+              <a href="#scenario" class="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-semibold text-sm transition-colors">
+                Voir le cas CNT-4082
+              </a>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5">
+            <div class="rounded-2xl bg-maritime-950/75 border border-white/15 p-5 sm:p-6 shadow-xl space-y-4">
+              <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                <span class="text-xs uppercase tracking-wider font-semibold text-slate-400">Périmètre opérationnel</span>
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-signal-600/25 text-signal-100 border border-signal-500/40">
+                  Post-chargement actif
+                </span>
+              </div>
+              <div class="space-y-3 text-sm">
+                <div class="p-3.5 rounded-xl bg-white/5 border border-white/10">
+                  <div class="font-semibold text-white">Moment clé de veille</div>
+                  <p class="text-slate-300 mt-1">Dès que le conteneur passe au statut « chargement terminé » et avant sa mise à bord.</p>
+                </div>
+                <div class="p-3.5 rounded-xl bg-white/5 border border-white/10">
+                  <div class="font-semibold text-white">Architecture IA ciblée</div>
+                  <p class="text-slate-300 mt-1">Agent IA pour qualifier l’urgence et prioriser l’alerte ; RAG pour appliquer les protocoles et lire le manifeste.</p>
+                </div>
+                <div class="p-3.5 rounded-xl bg-white/5 border border-white/10">
+                  <div class="font-semibold text-white">Décision finale maîtrisée</div>
+                  <p class="text-slate-300 mt-1">Alerte structurée et procédure recommandée avec validation humaine obligatoire.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Résumé Problème & Solution -->
+    <section id="resume" class="py-14 sm:py-16 bg-white border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-3xl mb-8">
+          <span class="text-xs font-bold uppercase tracking-wider text-signal-600">Synthèse du projet</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-maritime-950 mt-1">Le problème et la réponse de ConteneurSafe IA</h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <article class="rounded-2xl bg-slate-50 border border-slate-200 p-6 space-y-3">
+            <div class="inline-flex items-center gap-2 text-amberAlert-600 font-semibold text-sm">
+              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86l-8 14A2 2 0 004 21h16a2 2 0 001.71-3.14l-8-14a2 2 0 00-3.42 0z" />
+              </svg>
+              <span>Risque vital et faille de sûreté</span>
+            </div>
+            <h3 class="text-xl font-bold text-maritime-950">Problème identifié</h3>
+            <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+              Des personnes tentant une traversée clandestine peuvent se dissimuler à l’intérieur de conteneurs déjà remplis de marchandises. Une fois le chargement achevé et les portes fermées, une détection visuelle est quasi impossible : les personnes dissimulées encourent un danger mortel (asphyxie, chaleur extrême, écrasement) et exposent le terminal à une faille de sécurité critique.
+            </p>
+          </article>
+
+          <article class="rounded-2xl bg-maritime-50 border border-maritime-100 p-6 space-y-3">
+            <div class="inline-flex items-center gap-2 text-signal-600 font-semibold text-sm">
+              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+              </svg>
+              <span>Aide à la décision contextualisée</span>
+            </div>
+            <h3 class="text-xl font-bold text-maritime-950">Solution ConteneurSafe IA</h3>
+            <p class="text-slate-700 text-sm sm:text-base leading-relaxed">
+              Au lieu d’une simple alarme brute, <strong>ConteneurSafe IA</strong> analyse les anomalies (son, mouvement, thermique, CO₂) dès la fin du chargement, croise ces signaux avec le manifeste de marchandises et interroge les protocoles portuaires via un <strong>Agent IA + RAG</strong> pour alerter les responsables avec une procédure d’intervention adaptée.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Schéma visuel de fonctionnement -->
+    <section id="schema" class="py-14 sm:py-16 bg-slate-50 border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-3xl mb-8">
+          <span class="text-xs font-bold uppercase tracking-wider text-signal-600">Architecture visuelle</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-maritime-950 mt-1">Schéma de fonctionnement</h2>
+          <p class="text-slate-600 text-sm sm:text-base mt-2">
+            Flux de traitement depuis les données terrain jusqu’à l’intervention encadrée par un responsable portuaire.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
+          <!-- Bloc 1 -->
+          <div class="relative rounded-2xl bg-white border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="px-2.5 py-1 rounded-lg bg-maritime-100 text-maritime-800 font-bold text-xs">1. ENTRÉES</span>
+                <svg class="w-5 h-5 text-maritime-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                </svg>
+              </div>
+              <h3 class="font-bold text-maritime-950 text-base mb-2">Capteurs &amp; Contexte fret</h3>
+              <p class="text-sm text-slate-600 leading-relaxed">
+                Signaux capteurs (bruit, mouvement, thermique, CO₂), statut « chargement terminé », identifiant du conteneur et type de marchandise.
+              </p>
+            </div>
+            <div class="hidden lg:flex items-center justify-center w-8 h-8 rounded-full bg-maritime-900 text-white text-xs font-bold absolute -right-4 top-1/2 -translate-y-1/2 z-10 shadow">
+              →
+            </div>
+          </div>
+
+          <!-- Bloc 2 -->
+          <div class="relative rounded-2xl bg-white border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="px-2.5 py-1 rounded-lg bg-signal-100 text-signal-600 font-bold text-xs">2. AGENT IA + RAG</span>
+                <svg class="w-5 h-5 text-signal-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <h3 class="font-bold text-maritime-950 text-base mb-2">Analyse &amp; Protocoles</h3>
+              <p class="text-sm text-slate-600 leading-relaxed">
+                L’Agent IA évalue l’anomalie après chargement et le RAG interroge les manifestes et protocoles portuaires pour écarter les fausses pistes.
+              </p>
+            </div>
+            <div class="hidden lg:flex items-center justify-center w-8 h-8 rounded-full bg-maritime-900 text-white text-xs font-bold absolute -right-4 top-1/2 -translate-y-1/2 z-10 shadow">
+              →
+            </div>
+          </div>
+
+          <!-- Bloc 3 -->
+          <div class="relative rounded-2xl bg-white border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="px-2.5 py-1 rounded-lg bg-amberAlert-100 text-amberAlert-600 font-bold text-xs">3. ALERTE</span>
+                <svg class="w-5 h-5 text-amberAlert-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                </svg>
+              </div>
+              <h3 class="font-bold text-maritime-950 text-base mb-2">Alerte structurée</h3>
+              <p class="text-sm text-slate-600 leading-relaxed">
+                Notification priorisée avec ID du conteneur, zone du quai, niveau de criticité, incertitudes éventuelles et procédure recommandée.
+              </p>
+            </div>
+            <div class="hidden lg:flex items-center justify-center w-8 h-8 rounded-full bg-maritime-900 text-white text-xs font-bold absolute -right-4 top-1/2 -translate-y-1/2 z-10 shadow">
+              →
+            </div>
+          </div>
+
+          <!-- Bloc 4 -->
+          <div class="rounded-2xl bg-maritime-950 text-white border border-maritime-800 p-5 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="px-2.5 py-1 rounded-lg bg-signal-600/25 text-signal-100 font-bold text-xs">4. RÉSULTAT</span>
+                <svg class="w-5 h-5 text-signal-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <h3 class="font-bold text-white text-base mb-2">Validation &amp; Action</h3>
+              <p class="text-sm text-slate-300 leading-relaxed">
+                Le responsable de sécurité valide l’alerte, bloque l’embarquement et déclenche l’inspection et les secours avant le départ.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Les 7 étapes de conception -->
+    <section id="etapes" class="py-14 sm:py-16 bg-white border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-3xl mb-10">
+          <span class="text-xs font-bold uppercase tracking-wider text-signal-600">Méthodologie de conception</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-maritime-950 mt-1">Les 7 étapes de ConteneurSafe IA</h2>
+          <p class="text-slate-600 text-sm sm:text-base mt-2">
+            Démarche structurée de l’identification du danger portuaire jusqu’au cadrage responsable de l’intervention.
+          </p>
+        </div>
+
+        <div class="space-y-5">
+          <!-- Étape 1 -->
+          <article class="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 sm:p-6">
+            <div class="flex flex-wrap items-center gap-3 mb-2">
+              <span class="w-8 h-8 rounded-full bg-maritime-900 text-white text-sm font-bold flex items-center justify-center shrink-0">1</span>
+              <h3 class="text-lg font-bold text-maritime-950">Du problème à l’idée</h3>
+            </div>
+            <p class="text-sm sm:text-base text-slate-700 leading-relaxed">
+              Des personnes se cachent parfois dans des conteneurs déjà chargés pour tenter un passage clandestin, s’exposant à un danger vital (asphyxie, chaleur, écrasement) et créant une faille de sûreté portuaire. La cible regroupe les responsables de la sécurité portuaire, agents de contrôle et superviseurs de terminal. La solution nommée <strong>ConteneurSafe IA</strong> détecte la présence humaine après chargement et guide l’intervention.
+            </p>
+          </article>
+
+          <!-- Étape 2 -->
+          <article class="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 sm:p-6">
+            <div class="flex flex-wrap items-center gap-3 mb-2">
+              <span class="w-8 h-8 rounded-full bg-maritime-900 text-white text-sm font-bold flex items-center justify-center shrink-0">2</span>
+              <h3 class="text-lg font-bold text-maritime-950">Fonctionnalités et originalité</h3>
+            </div>
+            <p class="text-sm sm:text-base text-slate-700 leading-relaxed mb-2">
+              Le système repose sur trois fonctionnalités : (1) la détection des signaux anormaux dès la fin du chargement, (2) l’alerte temps réel priorisée avec localisation du conteneur, et (3) la recommandation du protocole d’intervention selon le fret et les règles portuaires.
+            </p>
+            <p class="text-sm sm:text-base text-slate-700 leading-relaxed">
+              Son originalité tient au croisement contextuel des capteurs, du statut de fin de chargement, du manifeste de marchandises et des procédures portuaires pour éviter les fausses alertes d’une alarme isolée.
+            </p>
+          </article>
+
+          <!-- Étape 3 -->
+          <article class="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 sm:p-6">
+            <div class="flex flex-wrap items-center gap-3 mb-2">
+              <span class="w-8 h-8 rounded-full bg-maritime-900 text-white text-sm font-bold flex items-center justify-center shrink-0">3</span>
+              <h3 class="text-lg font-bold text-maritime-950">Choisir et justifier l’approche IA</h3>
+            </div>
+            <p class="text-sm sm:text-base text-slate-700 leading-relaxed">
+              L’approche retenue combine <strong>Agent IA + RAG</strong>. L’Agent IA évalue la criticité de l’anomalie après chargement, décide du déclenchement de l’alerte et oriente vers le bon poste de contrôle. Le RAG récupère les informations fiables dans les protocoles de sécurité portuaire et les manifestes de fret afin d’ancrer les recommandations dans les règles en vigueur.
+            </p>
+          </article>
+
+          <!-- Étape 4 -->
+          <article class="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 sm:p-6">
+            <div class="flex flex-wrap items-center gap-3 mb-2">
+              <span class="w-8 h-8 rounded-full bg-maritime-900 text-white text-sm font-bold flex items-center justify-center shrink-0">4</span>
+              <h3 class="text-lg font-bold text-maritime-950">Données, connaissances et outils</h3>
+            </div>
+            <p class="text-sm sm:text-base text-slate-700 leading-relaxed">
+              Le système exploite les signaux capteurs (bruit, mouvement, thermique, CO₂) et le statut de fin de chargement du terminal, les données du manifeste de marchandises pour contextualiser l’environnement interne, et la base documentaire des protocoles portuaires (via RAG). Un modèle IA/LLM interprète les résumés et rédige l’alerte sur l’interface portuaire, sans technologie superflue.
+            </p>
+          </article>
+
+          <!-- Étape 5 -->
+          <article class="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 sm:p-6">
+            <div class="flex flex-wrap items-center gap-3 mb-2">
+              <span class="w-8 h-8 rounded-full bg-maritime-900 text-white text-sm font-bold flex items-center justify-center shrink-0">5</span>
+              <h3 class="text-lg font-bold text-maritime-950">Schéma de fonctionnement</h3>
+            </div>
+            <p class="text-sm sm:text-base text-slate-700 leading-relaxed">
+              Les données capteurs, le statut « chargement terminé », l’identifiant et le type de fret alimentent l’Agent IA qui consulte le RAG pour vérifier les contraintes du chargement et les consignes portuaires. Une alerte structurée est générée puis validée par le responsable de sécurité afin de déclencher l’intervention avant le départ.
+            </p>
+          </article>
+
+          <!-- Étape 6 -->
+          <article class="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 sm:p-6">
+            <div class="flex flex-wrap items-center gap-3 mb-2">
+              <span class="w-8 h-8 rounded-full bg-maritime-900 text-white text-sm font-bold flex items-center justify-center shrink-0">6</span>
+              <h3 class="text-lg font-bold text-maritime-950">Scénario concret d’utilisation</h3>
+            </div>
+            <p class="text-sm sm:text-base text-slate-700 leading-relaxed">
+              Sur le terminal, le conteneur <strong>CNT-4082</strong> en <strong>Zone B3</strong> passe en statut « chargement terminé ». Des bruits de déplacement et une hausse thermique apparaissent : le système croise ces signaux avec le manifeste et les protocoles via RAG, alerte le responsable avec la procédure à suivre et permet une intervention humaine rapide avant l’embarquement.
+            </p>
+          </article>
+
+          <!-- Étape 7 -->
+          <article class="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 sm:p-6">
+            <div class="flex flex-wrap items-center gap-3 mb-2">
+              <span class="w-8 h-8 rounded-full bg-maritime-900 text-white text-sm font-bold flex items-center justify-center shrink-0">7</span>
+              <h3 class="text-lg font-bold text-maritime-950">Contraintes et responsabilité</h3>
+            </div>
+            <p class="text-sm sm:text-base text-slate-700 leading-relaxed">
+              Pour limiter les coûts de calcul et la charge continue, l’analyse IA approfondie n’est déclenchée qu’après la fin du chargement lorsqu’un seuil d’anomalie est franchi. Sur le plan éthique et humain, le recoupement des capteurs, l’affichage clair des incertitudes et la validation humaine réduisent la fatigue d’alerte tout en protégeant des vies.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scénario concret : Conteneur CNT-4082 en Zone B3 -->
+    <section id="scenario" class="py-14 sm:py-16 bg-maritime-50 border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-3xl mb-8">
+          <span class="text-xs font-bold uppercase tracking-wider text-signal-600">Mise en situation terrain</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-maritime-950 mt-1">Scénario concret : Conteneur CNT-4082 (Zone B3)</h2>
+          <p class="text-slate-600 text-sm sm:text-base mt-2">
+            Déroulement opérationnel d’une détection post-chargement sur le quai avant embarquement.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-7 space-y-4">
+            <div class="rounded-2xl bg-white border border-slate-200 p-5 flex gap-4">
+              <span class="w-8 h-8 rounded-xl bg-maritime-900 text-white font-bold text-sm flex items-center justify-center shrink-0">1</span>
+              <div>
+                <h3 class="font-bold text-maritime-950 text-base">Fin de chargement enregistrée</h3>
+                <p class="text-sm text-slate-600 mt-1 leading-relaxed">
+                  Le conteneur <strong>CNT-4082</strong> stationné en <strong>Zone B3</strong> passe au statut « chargement terminé » et l’équipe de manutention quitte la zone.
+                </p>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-white border border-slate-200 p-5 flex gap-4">
+              <span class="w-8 h-8 rounded-xl bg-maritime-900 text-white font-bold text-sm flex items-center justify-center shrink-0">2</span>
+              <div>
+                <h3 class="font-bold text-maritime-950 text-base">Apparition d’anomalies internes</h3>
+                <p class="text-sm text-slate-600 mt-1 leading-relaxed">
+                  Les capteurs relèvent des bruits de déplacement et une élévation thermique anormale à l’intérieur du conteneur alors qu’aucune opération de chargement n’est en cours.
+                </p>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-white border border-slate-200 p-5 flex gap-4">
+              <span class="w-8 h-8 rounded-xl bg-maritime-900 text-white font-bold text-sm flex items-center justify-center shrink-0">3</span>
+              <div>
+                <h3 class="font-bold text-maritime-950 text-base">Vérification manifeste et protocole via RAG</h3>
+                <p class="text-sm text-slate-600 mt-1 leading-relaxed">
+                  <strong>ConteneurSafe IA</strong> vérifie le manifeste du conteneur <strong>CNT-4082</strong> et consulte la base RAG des procédures portuaires pour écarter une cause logistique normale et préparer la consigne adaptée.
+                </p>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-white border border-slate-200 p-5 flex gap-4">
+              <span class="w-8 h-8 rounded-xl bg-signal-600 text-white font-bold text-sm flex items-center justify-center shrink-0">4</span>
+              <div>
+                <h3 class="font-bold text-maritime-950 text-base">Alerte priorisée et validation humaine</h3>
+                <p class="text-sm text-slate-600 mt-1 leading-relaxed">
+                  Le responsable de sécurité reçoit l’alerte sur le conteneur <strong>CNT-4082</strong> en <strong>Zone B3</strong>, valide l’urgence et déclenche immédiatement l’inspection sécurisée et les secours avant tout déplacement vers le navire.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5">
+            <div class="rounded-2xl bg-maritime-950 text-white border border-maritime-800 p-6 shadow-md space-y-4">
+              <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                <div>
+                  <div class="text-xs uppercase tracking-wider text-slate-400">Fiche d’alerte type</div>
+                  <div class="text-lg font-bold text-white mt-0.5">Conteneur CNT-4082</div>
+                </div>
+                <span class="px-3 py-1 rounded-full text-xs font-semibold bg-amberAlert-100 text-amberAlert-600">
+                  Priorité haute
+                </span>
+              </div>
+
+              <dl class="space-y-3 text-sm">
+                <div>
+                  <dt class="text-slate-400 text-xs uppercase tracking-wider">Localisation</dt>
+                  <dd class="font-semibold text-white mt-0.5">Zone B3 — Terminal portuaire</dd>
+                </div>
+                <div>
+                  <dt class="text-slate-400 text-xs uppercase tracking-wider">Contexte détecté</dt>
+                  <dd class="text-slate-200 mt-0.5">Anomalie sonore et thermique après statut « chargement terminé » ; manifeste croisé via RAG.</dd>
+                </div>
+                <div>
+                  <dt class="text-slate-400 text-xs uppercase tracking-wider">Action recommandée</dt>
+                  <dd class="text-slate-200 mt-0.5">Bloquer l’embarquement, sécuriser la zone B3, mobiliser contrôle et secours.</dd>
+                </div>
+                <div class="pt-2 border-t border-white/10">
+                  <dt class="text-signal-100 text-xs font-semibold uppercase tracking-wider">Contrôle humain</dt>
+                  <dd class="text-slate-300 mt-0.5">En attente de validation du responsable de sécurité avant intervention.</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contraintes et Éthique -->
+    <section id="ethique" class="py-14 sm:py-16 bg-white border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-3xl mb-8">
+          <span class="text-xs font-bold uppercase tracking-wider text-signal-600">Gouvernance et fiabilité</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-maritime-950 mt-1">Contraintes et enjeux éthiques</h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-6 space-y-3">
+            <h3 class="text-lg font-bold text-maritime-950">Contraintes techniques et économiques</h3>
+            <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+              Interroger en permanence des modèles d’IA sur un grand volume de conteneurs générerait des coûts de calcul et une charge réseau élevés. <strong>ConteneurSafe IA</strong> évite ce gaspillage en déclenchant l’analyse IA approfondie uniquement après la fin du chargement et dès qu’un seuil d’anomalie est détecté.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-6 space-y-3">
+            <h3 class="text-lg font-bold text-maritime-950">Enjeux éthiques et responsabilité humaine</h3>
+            <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+              Une alerte manquée ou trop lente met des vies en péril, tandis que des fausses alertes répétées provoquent une lassitude des opérateurs. Le système croise plusieurs signaux, indique clairement les incertitudes ou données manquantes et impose une <strong>validation humaine</strong> avant toute action sur le terrain.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Réponses brèves aux 7 questions de checklist (sans tableaux) -->
+    <section id="checklist" class="py-14 sm:py-16 bg-slate-50">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-3xl mb-8">
+          <span class="text-xs font-bold uppercase tracking-wider text-signal-600">Vérification synthétique</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-maritime-950 mt-1">Réponses brèves aux 7 questions</h2>
+          <p class="text-slate-600 text-sm sm:text-base mt-2">
+            Synthèse directe et concise pour chaque critère d’évaluation.
+          </p>
+        </div>
+
+        <div class="space-y-3">
+          <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5">
+            <h3 class="text-sm sm:text-base font-bold text-maritime-950">Question 1 — Problème, cible et solution clairement nommée ?</h3>
+            <p class="text-sm text-slate-600 mt-1">
+              Oui : détection de personnes cachées dans des conteneurs chargés (danger vital et faille de sûreté), pour les responsables de sécurité portuaire, avec la solution <strong>ConteneurSafe IA</strong>.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5">
+            <h3 class="text-sm sm:text-base font-bold text-maritime-950">Question 2 — Trois fonctionnalités et une valeur ajoutée ?</h3>
+            <p class="text-sm text-slate-600 mt-1">
+              Oui : détection post-chargement, alerte temps réel priorisée et recommandation de protocole ; valeur ajoutée liée au croisement capteurs, manifeste et règles portuaires.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5">
+            <h3 class="text-sm sm:text-base font-bold text-maritime-950">Question 3 — Approche IA adaptée et justifiée ?</h3>
+            <p class="text-sm text-slate-600 mt-1">
+              Oui : l’Agent IA qualifie l’urgence et déclenche l’alerte ; le RAG consulte les manifestes et protocoles portuaires pour contextualiser la réponse.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5">
+            <h3 class="text-sm sm:text-base font-bold text-maritime-950">Question 4 — Données, sources et outils identifiés ?</h3>
+            <p class="text-sm text-slate-600 mt-1">
+              Oui : capteurs et statut du terminal, base du manifeste de fret, protocoles portuaires via RAG, modèle IA pour la synthèse d’alerte et interface de supervision.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5">
+            <h3 class="text-sm sm:text-base font-bold text-maritime-950">Question 5 — Entrées, rôles, interactions et résultat visibles ?</h3>
+            <p class="text-sm text-slate-600 mt-1">
+              Oui : entrées capteurs, statut fin de chargement, ID et fret → Agent IA + RAG → alerte structurée → validation humaine et intervention avant départ.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5">
+            <h3 class="text-sm sm:text-base font-bold text-maritime-950">Question 6 — Scénario concret illustrant ce fonctionnement ?</h3>
+            <p class="text-sm text-slate-600 mt-1">
+              Oui : conteneur <strong>CNT-4082</strong> en <strong>Zone B3</strong> après chargement, détection d’anomalies, croisement RAG, alerte prioritaire et validation humaine avant embarquement.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5">
+            <h3 class="text-sm sm:text-base font-bold text-maritime-950">Question 7 — Mesures face à une contrainte et à un enjeu éthique ?</h3>
+            <p class="text-sm text-slate-600 mt-1">
+              Oui : analyse IA déclenchée après chargement sur anomalie pour maîtriser les coûts ; recoupement des signaux, incertitudes explicites et validation humaine pour l’éthique.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Pied de page minimaliste dédié au projet -->
+  <footer class="bg-maritime-950 text-slate-300 border-t border-maritime-800 py-8">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
+      <div class="font-semibold text-white">
+        ConteneurSafe IA <span class="text-slate-400 font-normal">— Sécurité portuaire intelligente</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-5 text-slate-400">
+        <a href="#resume" class="hover:text-white transition-colors">Problème &amp; Solution</a>
+        <a href="#etapes" class="hover:text-white transition-colors">7 Étapes</a>
+        <a href="#scenario" class="hover:text-white transition-colors">CNT-4082</a>
+        <a href="#checklist" class="hover:text-white transition-colors">7 Questions</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Gestion du menu mobile avec mise à jour de l'état accessibilité
+    (function () {
+      const btn = document.getElementById('mobileMenuBtn');
+      const menu = document.getElementById('mobileMenu');
+      const iconOpen = document.getElementById('menuIconOpen');
+      const iconClose = document.getElementById('menuIconClose');
+      const links = document.querySelectorAll('.mobile-nav-link');
+
+      if (!btn || !menu) return;
+
+      function setMenuState(isOpen) {
+        menu.classList.toggle('hidden', !isOpen);
+        btn.setAttribute('aria-expanded', String(isOpen));
+        if (iconOpen && iconClose) {
+          iconOpen.classList.toggle('hidden', isOpen);
+          iconClose.classList.toggle('hidden', !isOpen);
+        }
+      }
+
+      btn.addEventListener('click', function () {
+        const currentlyExpanded = btn.getAttribute('aria-expanded') === 'true';
+        setMenuState(!currentlyExpanded);
+      });
+
+      links.forEach(function (link) {
+        link.addEventListener('click', function () {
+          setMenuState(false);
+        });
+      });
+
+      window.addEventListener('resize', function () {
+        if (window.innerWidth >= 768) {
+          setMenuState(false);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
